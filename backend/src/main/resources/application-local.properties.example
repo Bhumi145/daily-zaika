@@ -1,0 +1,6 @@
+# Copy this file to application-local.properties (which is gitignored)
+# and run Spring Boot with: mvn spring-boot:run -Dspring-boot.run.profiles=local
+
+spring.datasource.username=root
+spring.datasource.password=YOUR_LOCAL_MYSQL_PASSWORD
+app.admin.password=YOUR_ADMIN_PASSWORD
