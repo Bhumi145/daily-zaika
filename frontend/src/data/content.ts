@@ -125,12 +125,13 @@ export const menu: Record<
       'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=900&q=80',
     imageAlt: 'Fresh Indian breakfast with idli and chutney',
     items: [
-      'Idli with Sambar + Chutney',
-      'Samosa (2 pieces)',
+      'Pyaj Ka Bhajiya',
+      'Maggie',
+      'Aalu Paratha',
+      'Aalu Bada',
+      'Idli with Sambar',
+      'Samosa',
       'Poha',
-      'Upma',
-      'Dhokla',
-      'White Peas (Matar) with Sev',
     ],
   },
   LUNCH: {
