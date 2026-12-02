@@ -1,6 +1,29 @@
-import type { MealType, SuggestionStatus } from '../data/content'
+import type { FeedbackStatus, MealType, SuggestionStatus } from '../data/content'
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const SUBMITTER_KEY_STORAGE = 'dz_submitter_key'
+
+function createSubmitterKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID().replace(/-/g, '')
+  }
+  return `dz${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`
+}
+
+/** Stable browser identity used to scope a user's own dish suggestions. */
+export function getSubmitterKey(): string {
+  try {
+    const existing = localStorage.getItem(SUBMITTER_KEY_STORAGE)
+    if (existing && /^[A-Za-z0-9_-]{16,64}$/.test(existing)) {
+      return existing
+    }
+    const next = createSubmitterKey()
+    localStorage.setItem(SUBMITTER_KEY_STORAGE, next)
+    return next
+  } catch {
+    return createSubmitterKey()
+  }
+}
 
 export interface PublicSuggestion {
   id: number
@@ -41,6 +64,7 @@ export interface AdminFeedback {
   rating: number
   category: string
   comment: string
+  status: FeedbackStatus
   createdAt: string
 }
 
@@ -54,27 +78,33 @@ export interface AdminSummary {
   feedback: AdminFeedback[]
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, withSubmitter = false): Promise<T> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(init?.headers as Record<string, string> | undefined),
+  }
+  if (withSubmitter) {
+    headers['X-Submitter-Key'] = getSubmitterKey()
+  }
+
   const res = await fetch(`${BASE_URL}${path}`, {
     credentials: 'include',
-    headers: {
-      'Content-Type': 'application/json',
-      ...(init?.headers ?? {}),
-    },
     ...init,
+    headers,
   })
 
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
-    const message = typeof data?.error === 'string' ? data.error : 'Kuch galat ho gaya. Dobara try kijiye.'
+    const message =
+      typeof data?.error === 'string' ? data.error : 'Something went wrong. Please try again.'
     throw new Error(message)
   }
   return data as T
 }
 
-export function fetchSuggestions(meal?: MealType) {
+export function fetchMySuggestions(meal?: MealType) {
   const query = meal ? `?meal=${meal}` : ''
-  return request<PublicSuggestion[]>(`/api/suggestions${query}`)
+  return request<PublicSuggestion[]>(`/api/suggestions${query}`, undefined, true)
 }
 
 export function createSuggestion(payload: {
@@ -84,19 +114,27 @@ export function createSuggestion(payload: {
   dish: string
   details: string
 }) {
-  return request<PublicSuggestion>('/api/suggestions', {
-    method: 'POST',
-    body: JSON.stringify(payload),
-  })
+  return request<PublicSuggestion>(
+    '/api/suggestions',
+    {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    },
+    true,
+  )
 }
 
 export function voteSuggestion(id: number) {
-  return request<PublicSuggestion>(`/api/suggestions/${id}/vote`, {
-    method: 'POST',
-  })
+  return request<PublicSuggestion>(
+    `/api/suggestions/${id}/vote`,
+    {
+      method: 'POST',
+    },
+    true,
+  )
 }
 
-export function fetchRecentFeedback() {
+export function fetchApprovedFeedback() {
   return request<PublicFeedback[]>('/api/feedback')
 }
 
@@ -107,7 +145,7 @@ export function createFeedback(payload: {
   category: string
   comment: string
 }) {
-  return request<PublicFeedback>('/api/feedback', {
+  return request<{ ok: boolean; message: string }>('/api/feedback', {
     method: 'POST',
     body: JSON.stringify(payload),
   })
@@ -144,6 +182,13 @@ export function updateSuggestionStatus(id: number, status: SuggestionStatus) {
 export function deleteSuggestion(id: number) {
   return request<{ ok: boolean }>(`/api/admin/suggestions/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function updateFeedbackStatus(id: number, status: FeedbackStatus) {
+  return request<AdminFeedback>(`/api/admin/feedback/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
   })
 }
 

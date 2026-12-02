@@ -11,4 +11,8 @@ public interface DishSuggestionRepository extends JpaRepository<DishSuggestion, 
     List<DishSuggestion> findByMealTypeOrderByVotesDescCreatedAtDesc(MealType mealType);
 
     List<DishSuggestion> findAllByOrderByCreatedAtDesc();
+
+    List<DishSuggestion> findBySubmitterKeyOrderByCreatedAtDesc(String submitterKey);
+
+    List<DishSuggestion> findBySubmitterKeyAndMealTypeOrderByCreatedAtDesc(String submitterKey, MealType mealType);
 }

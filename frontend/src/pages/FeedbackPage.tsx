@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CheckCircle2, Star } from 'lucide-react'
-import { createFeedback, fetchRecentFeedback, type PublicFeedback } from '../api/client'
+import { createFeedback, fetchApprovedFeedback, type PublicFeedback } from '../api/client'
 import { feedbackCategories } from '../data/content'
 
 export function FeedbackPage() {
@@ -18,7 +18,7 @@ export function FeedbackPage() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    fetchRecentFeedback()
+    fetchApprovedFeedback()
       .then((data) => setReviews(data))
       .catch(() => setReviews([]))
       .finally(() => setLoading(false))
@@ -31,16 +31,16 @@ export function FeedbackPage() {
     setSuccess(false)
 
     try {
-      const created = await createFeedback({ name, phone, rating, category, comment })
+      await createFeedback({ name, phone, rating, category, comment })
       setSuccess(true)
       setComment('')
       setName('')
       setPhone('')
       setRating(5)
       setCategory('OVERALL')
-      setReviews((prev) => [created, ...prev])
+      // Newly submitted reviews stay private until approved — do not prepend to public list.
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Feedback submit nahi ho paya.')
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.')
     } finally {
       setSubmitting(false)
     }
@@ -49,18 +49,18 @@ export function FeedbackPage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-10">
       <div className="mb-8 text-center">
-        <h1 className="text-3xl font-extrabold text-[#2f6b3a]">Aapka Feedback Hamare Liye Zaroori Hai</h1>
+        <h1 className="text-3xl font-extrabold text-[#2f6b3a]">Customer Reviews & Feedback</h1>
         <p className="mx-auto mt-2 max-w-xl text-sm text-[#5a5544]">
-          Khana, taste, tiffin hygiene ya delivery ke baare mein apna anubhav share kijiye taaki hum roz aur behtar ban sakein.
+          Share your experience with taste, delivery, or hygiene. Approved reviews appear publicly for everyone.
         </p>
       </div>
 
       <div className="grid items-start gap-8 lg:grid-cols-12">
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-[#e8dcc4] bg-white p-6 shadow-sm lg:col-span-5"
+          className="rounded-2xl border border-[#e8dcc4] bg-white p-6 shadow-sm transition hover:shadow-md lg:col-span-5"
         >
-          <h2 className="text-xl font-bold text-[#2a2a20]">Feedback Form</h2>
+          <h2 className="text-xl font-bold text-[#2a2a20]">Share Feedback</h2>
 
           <div className="mt-5 space-y-4">
             <div>
@@ -104,7 +104,7 @@ export function FeedbackPage() {
 
             <div>
               <label htmlFor="comment" className="block text-sm font-semibold text-[#3d3a2e]">
-                Aapki Baat *
+                Your message *
               </label>
               <textarea
                 id="comment"
@@ -113,7 +113,7 @@ export function FeedbackPage() {
                 required
                 maxLength={1000}
                 rows={4}
-                placeholder="Khane ka taste, garam delivery, ya koi improvement suggestion..."
+                placeholder="Taste, warm delivery, hygiene, or any improvement idea..."
                 className="mt-1.5 w-full rounded-xl border border-[#dfd3bc] bg-[#fdfaf3] px-3.5 py-2.5 text-sm outline-none focus:border-[#2f6b3a]"
               />
             </div>
@@ -121,7 +121,7 @@ export function FeedbackPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <label htmlFor="fb-name" className="block text-sm font-semibold text-[#3d3a2e]">
-                  Aapka Naam *
+                  Your name *
                 </label>
                 <input
                   id="fb-name"
@@ -159,7 +159,7 @@ export function FeedbackPage() {
                 className="flex items-center gap-2 rounded-xl bg-green-50 px-3.5 py-2.5 text-sm text-green-800"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Feedback ke liye bahut shukriya!
+                Your feedback has been received. It will appear publicly after review.
               </p>
             )}
 
@@ -168,27 +168,30 @@ export function FeedbackPage() {
               disabled={submitting}
               className="w-full rounded-xl bg-[#2f6b3a] py-3 text-sm font-bold text-white transition hover:bg-[#25572f] disabled:opacity-60"
             >
-              {submitting ? 'Bhej rahe hain...' : 'Feedback Submit Kijiye'}
+              {submitting ? 'Submitting...' : 'Submit Feedback'}
             </button>
           </div>
         </form>
 
         <div className="rounded-2xl border border-[#e8dcc4] bg-white p-6 shadow-sm lg:col-span-7">
-          <h2 className="text-xl font-bold text-[#2a2a20]">Recent Customer Reviews</h2>
+          <h2 className="text-xl font-bold text-[#2a2a20]">Published Customer Reviews</h2>
           {loading ? (
-            <p className="mt-8 text-center text-sm text-[#5a5544]">Reviews load ho rahe hain...</p>
+            <p className="mt-8 text-center text-sm text-[#5a5544]">Loading reviews...</p>
           ) : reviews.length === 0 ? (
             <div className="mt-6 rounded-2xl bg-[#fdf8ee] p-8 text-center text-sm text-[#5a5544]">
-              Abhi koi review nahi hai — pehla review aap likhiye!
+              No published reviews yet. Be the first to share your experience!
             </div>
           ) : (
             <div className="mt-5 space-y-3">
               {reviews.map((r) => (
-                <div key={r.id} className="rounded-2xl border border-[#efe6d2] bg-[#fdfaf3] p-4">
+                <div
+                  key={r.id}
+                  className="rounded-2xl border border-[#efe6d2] bg-[#fdfaf3] p-4 transition hover:border-[#2f6b3a]/30"
+                >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-[#2a2a20]">{r.name}</span>
-                      <span className="rounded-full bg-[#e6f3e8] px-2.5 py-0.5 text-xs font-semibold text-[#2f6b3a]">
+                      <span className="rounded-xl bg-[#e6f3e8] px-2.5 py-0.5 text-xs font-semibold text-[#2f6b3a]">
                         {r.category}
                       </span>
                     </div>

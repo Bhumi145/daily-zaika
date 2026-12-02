@@ -1,5 +1,6 @@
 package com.dailyzaika.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -24,6 +25,11 @@ public class DishSuggestion {
 
     @Column(name = "phone", nullable = false, length = 20)
     private String phone = "";
+
+    /** Browser-local identity key so users only see their own suggestions. */
+    @JsonIgnore
+    @Column(name = "submitter_key", nullable = false, length = 64, columnDefinition = "VARCHAR(64) NOT NULL DEFAULT ''")
+    private String submitterKey = "";
 
     @Enumerated(EnumType.STRING)
     @Column(name = "meal_type", nullable = false, length = 20)
@@ -80,6 +86,14 @@ public class DishSuggestion {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getSubmitterKey() {
+        return submitterKey;
+    }
+
+    public void setSubmitterKey(String submitterKey) {
+        this.submitterKey = submitterKey;
     }
 
     public MealType getMealType() {

@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import {
   Check,
   Clock,
-  Gift,
   Heart,
   Leaf,
   MapPin,
@@ -11,137 +10,112 @@ import {
   Phone,
   ShieldCheck,
   Sparkles,
-  ThumbsUp,
+  Star,
   Truck,
   Utensils,
 } from 'lucide-react'
-import { fetchSuggestions, voteSuggestion, type PublicSuggestion } from '../api/client'
+import { fetchApprovedFeedback, type PublicFeedback } from '../api/client'
 import {
   business,
-  highlights,
-  mealShortLabels,
+  daywisePlan,
+  heroImage,
+  mealTimings,
   menu,
-  plans,
+  monthlyPlans,
+  planWhatsAppMessage,
   policies,
-  referralOffer,
+  sundaySpecial,
   whatsappUrl,
+  whyChoose,
   type MealType,
 } from '../data/content'
 
-const highlightIcons = [Utensils, Truck, ShieldCheck, Leaf]
+const whyIcons = [Utensils, ShieldCheck, Truck, Leaf]
 
 export function HomePage() {
-  const [topSuggestions, setTopSuggestions] = useState<PublicSuggestion[]>([])
-  const [votedIds, setVotedIds] = useState<number[]>(() => {
-    try {
-      return JSON.parse(localStorage.getItem('dz_voted_suggestions') ?? '[]') as number[]
-    } catch {
-      return []
-    }
-  })
+  const [reviews, setReviews] = useState<PublicFeedback[]>([])
 
   useEffect(() => {
-    fetchSuggestions()
-      .then((items) => setTopSuggestions(items.slice(0, 6)))
-      .catch(() => setTopSuggestions([]))
+    fetchApprovedFeedback()
+      .then((items) => setReviews(items.slice(0, 6)))
+      .catch(() => setReviews([]))
   }, [])
-
-  async function handleQuickVote(id: number) {
-    if (votedIds.includes(id)) return
-    try {
-      const updated = await voteSuggestion(id)
-      setTopSuggestions((prev) => prev.map((item) => (item.id === id ? updated : item)))
-      const next = [...votedIds, id]
-      setVotedIds(next)
-      localStorage.setItem('dz_voted_suggestions', JSON.stringify(next))
-    } catch {
-      // ignore transient error on homepage quick vote
-    }
-  }
 
   return (
     <div className="flex flex-col">
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#2f6b3a] via-[#265830] to-[#1a3f22] px-4 py-16 text-white sm:py-20">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 md:grid-cols-2">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider text-[#f7c873]">
-              <MapPin className="h-3.5 w-3.5" />
-              Homemade Tiffin Service in {business.city}
-            </span>
-            <h1 className="mt-4 text-4xl font-extrabold leading-tight sm:text-5xl">
-              {business.tagline}
-            </h1>
-            <p className="mt-4 max-w-lg text-base text-white/90 sm:text-lg">
-              Ghar jaisa shuddh shakahari khana, roz fresh. Breakfast, lunch aur dinner — reusable steel
-              tiffin aur free delivery ke saath.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <a
-                href={whatsappUrl('Hello Daily Zaika, mujhe tiffin subscription start karwana hai.')}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-[#f7c873] px-5 py-3 text-sm font-bold text-[#2a2a20] shadow-md transition hover:bg-[#f2b84e]"
-              >
-                <MessageCircle className="h-4 w-4" />
-                WhatsApp pe Subscribe Kijiye
-              </a>
-              <Link
-                to="/suggest"
-                className="inline-flex items-center gap-2 rounded-xl border border-white/50 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
-              >
-                <Sparkles className="h-4 w-4" />
-                Apni Pasand ki Dish Suggest Kijiye
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 rounded-3xl bg-white/10 p-5 backdrop-blur sm:grid-cols-2">
-            {highlights.map((item, idx) => {
-              const Icon = highlightIcons[idx % highlightIcons.length]
-              return (
-                <div key={item.title} className="rounded-2xl bg-white/10 p-4">
-                  <Icon className="h-5 w-5 text-[#f7c873]" />
-                  <p className="mt-2 font-bold">{item.title}</p>
-                  <p className="mt-0.5 text-sm text-white/80">{item.text}</p>
-                </div>
-              )
-            })}
+      {/* 1. Hero */}
+      <section className="relative min-h-[88vh] overflow-hidden">
+        <img
+          src={heroImage.src}
+          alt={heroImage.alt}
+          className="absolute inset-0 h-full w-full object-cover"
+          fetchPriority="high"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#14361a]/92 via-[#1f4a28]/78 to-[#2f6b3a]/45" />
+        <div className="relative mx-auto flex min-h-[88vh] max-w-6xl flex-col justify-center px-4 py-16 text-white">
+          <p className="animate-fade-up text-sm font-semibold uppercase tracking-[0.2em] text-[#f7c873]">
+            Daily Zaika · {business.city}
+          </p>
+          <h1 className="animate-fade-up mt-4 max-w-2xl font-display text-4xl font-bold leading-tight sm:text-5xl md:text-6xl">
+            {business.name}
+          </h1>
+          <p className="animate-fade-up-delay mt-3 max-w-xl text-lg text-white/90 sm:text-xl">
+            {business.tagline}
+          </p>
+          <p className="animate-fade-up-delay mt-4 max-w-lg text-sm text-white/80 sm:text-base">
+            Fresh homemade vegetarian meals with reusable steel tiffin and free delivery across our service
+            area.
+          </p>
+          <div className="animate-fade-up-delay mt-8 flex flex-wrap gap-3">
+            <a
+              href={whatsappUrl('Hello Daily Zaika, mujhe tiffin subscription start karwana hai.')}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#f7c873] px-5 py-3 text-sm font-bold text-[#2a2a20] shadow-md transition hover:-translate-y-0.5 hover:bg-[#f2b84e] hover:shadow-lg"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Order on WhatsApp
+            </a>
+            <a
+              href="#plans"
+              className="inline-flex items-center gap-2 rounded-xl border border-white/60 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/10"
+            >
+              View Meal Plans
+            </a>
           </div>
         </div>
       </section>
 
-      {/* Plans */}
+      {/* 2. Meal Plans */}
       <section id="plans" className="mx-auto w-full max-w-6xl scroll-mt-24 px-4 py-16">
         <div className="mb-10 text-center">
-          <h2 className="text-3xl font-extrabold text-[#2f6b3a]">Monthly Tiffin Plans</h2>
-          <p className="mt-2 text-[#5a5544]">Apni zaroorat ke hisaab se best plan chuniye — 30 din, Mon to Sun.</p>
+          <h2 className="font-display text-3xl font-bold text-[#2f6b3a] sm:text-4xl">Our Meal Plans</h2>
+          <p className="mt-2 text-[#5a5544]">
+            Monthly subscriptions for everyday convenience, plus a flexible day-wise option.
+          </p>
         </div>
 
+        <p className="mb-4 text-xs font-bold uppercase tracking-wider text-[#c2410c]">Monthly Subscriptions</p>
         <div className="grid gap-6 md:grid-cols-3">
-          {plans.map((plan) => (
+          {monthlyPlans.map((plan) => (
             <div
               key={plan.id}
-              className={`relative flex flex-col rounded-2xl border-2 bg-white p-6 shadow-sm transition hover:shadow-md ${
-                plan.highlight ? 'border-[#2f6b3a] shadow-lg' : 'border-[#efe6d2]'
+              className={`group relative flex flex-col rounded-2xl border-2 bg-white p-6 shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg ${
+                plan.highlight ? 'border-[#2f6b3a] shadow-md' : 'border-[#efe6d2]'
               }`}
             >
               {plan.highlight && (
-                <span className="absolute -top-3 right-5 rounded-full bg-[#c2410c] px-3 py-1 text-xs font-bold text-white shadow">
+                <span className="absolute -top-3 right-5 rounded-xl bg-[#c2410c] px-3 py-1 text-xs font-bold text-white shadow">
                   Best Value
                 </span>
               )}
               <p className="text-xs font-bold uppercase tracking-wider text-[#c2410c]">{plan.badge}</p>
               <h3 className="mt-1 text-xl font-extrabold text-[#2a2a20]">{plan.name}</h3>
-
               <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-3xl font-extrabold text-[#2f6b3a]">
-                  ₹{plan.price.toLocaleString('en-IN')}
-                </span>
+                <span className="text-3xl font-extrabold text-[#2f6b3a]">{plan.priceLabel.replace('/month', '')}</span>
                 <span className="text-sm text-[#5a5544]">/month</span>
               </div>
               <p className="mt-1 text-sm font-semibold text-[#c2410c]">{plan.perLabel}</p>
-
               <ul className="mt-5 flex-1 space-y-2.5 text-sm text-[#3d3a2e]">
                 {plan.features.map((feature) => (
                   <li key={feature} className="flex items-start gap-2">
@@ -150,11 +124,8 @@ export function HomePage() {
                   </li>
                 ))}
               </ul>
-
               <a
-                href={whatsappUrl(
-                  `Hello Daily Zaika, mujhe ${plan.badge} (${plan.name} - ₹${plan.price}/month) ke baare mein jaankari chahiye.`,
-                )}
+                href={whatsappUrl(planWhatsAppMessage(plan))}
                 target="_blank"
                 rel="noreferrer"
                 className={`mt-6 block rounded-xl px-4 py-2.5 text-center text-sm font-bold transition ${
@@ -163,29 +134,73 @@ export function HomePage() {
                     : 'bg-[#fdf3de] text-[#2f6b3a] hover:bg-[#f7e5c2]'
                 }`}
               >
-                Is Plan ke liye WhatsApp Karein
+                Enquire on WhatsApp
               </a>
             </div>
           ))}
         </div>
+
+        <div className="mt-10">
+          <p className="mb-4 text-xs font-bold uppercase tracking-wider text-[#c2410c]">Flexible Day-wise</p>
+          <div className="flex flex-col gap-6 rounded-2xl border-2 border-dashed border-[#c2410c]/40 bg-white p-6 shadow-sm transition hover:shadow-md md:flex-row md:items-center md:justify-between">
+            <div className="max-w-2xl">
+              <p className="text-xs font-bold uppercase tracking-wider text-[#c2410c]">{daywisePlan.badge}</p>
+              <h3 className="mt-1 text-2xl font-extrabold text-[#2a2a20]">{daywisePlan.name}</h3>
+              <p className="mt-2 text-2xl font-extrabold text-[#2f6b3a]">{daywisePlan.priceLabel}</p>
+              <p className="mt-1 text-sm font-semibold text-[#c2410c]">{daywisePlan.perLabel}</p>
+              <ul className="mt-4 space-y-2 text-sm text-[#3d3a2e]">
+                {daywisePlan.features.map((feature) => (
+                  <li key={feature} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6b3a]" />
+                    <span>{feature}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <a
+              href={whatsappUrl(planWhatsAppMessage(daywisePlan))}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex shrink-0 items-center justify-center rounded-xl bg-[#c2410c] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#9f3409]"
+            >
+              Enquire Day-wise Plan
+            </a>
+          </div>
+        </div>
       </section>
 
-      {/* Menu */}
+      {/* 3. Menu */}
       <section id="menu" className="scroll-mt-24 bg-[#f7efdc] px-4 py-16">
         <div className="mx-auto max-w-6xl">
           <div className="mb-10 text-center">
-            <h2 className="text-3xl font-extrabold text-[#2f6b3a]">What&apos;s on the Menu?</h2>
-            <p className="mt-2 text-[#5a5544]">Rozana badalta hua fresh ghar ka khana.</p>
+            <h2 className="font-display text-3xl font-bold text-[#2f6b3a] sm:text-4xl">
+              Breakfast, Lunch & Dinner
+            </h2>
+            <p className="mt-2 text-[#5a5544]">Rotational homemade vegetarian food, fresh every day.</p>
           </div>
 
           <div className="grid gap-6 md:grid-cols-3">
             {(['BREAKFAST', 'LUNCH', 'DINNER'] as MealType[]).map((meal) => (
-              <div key={meal} className="rounded-2xl border border-[#e8dcc4] bg-white p-6 shadow-sm">
-                <h3 className="text-xl font-extrabold text-[#2f6b3a]">{menu[meal].title}</h3>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#c2410c]">
-                  {menu[meal].subtitle}
-                </p>
-                <ul className="mt-4 space-y-2 text-sm text-[#3d3a2e]">
+              <article
+                key={meal}
+                className="group overflow-hidden rounded-2xl border border-[#e8dcc4] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+              >
+                <div className="relative h-44 overflow-hidden">
+                  <img
+                    src={menu[meal].image}
+                    alt={menu[meal].imageAlt}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+                  <div className="absolute bottom-3 left-4">
+                    <h3 className="text-lg font-extrabold text-white">{menu[meal].title}</h3>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#f7c873]">
+                      {menu[meal].subtitle}
+                    </p>
+                  </div>
+                </div>
+                <ul className="space-y-2 p-5 text-sm text-[#3d3a2e]">
                   {menu[meal].items.map((item) => (
                     <li key={item} className="flex items-start gap-2">
                       <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2410c]" />
@@ -193,128 +208,167 @@ export function HomePage() {
                     </li>
                   ))}
                 </ul>
-              </div>
+              </article>
             ))}
-          </div>
-
-          {/* Community Top Suggestions */}
-          <div className="mt-12 rounded-3xl border border-[#e8dcc4] bg-white p-6 shadow-sm sm:p-8">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <h3 className="text-2xl font-extrabold text-[#2f6b3a]">
-                  Customers ki Pasand — Top Menu Suggestions
-                </h3>
-                <p className="mt-1 text-sm text-[#5a5544]">
-                  Aap bhi apni pasand ka nashta ya sabzi suggest karein, ya dusron ke suggestions ko vote karein!
-                </p>
-              </div>
-              <Link
-                to="/suggest"
-                className="rounded-xl bg-[#c2410c] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#9f3409]"
-              >
-                + Nayi Dish Suggest Karein
-              </Link>
-            </div>
-
-            {topSuggestions.length === 0 ? (
-              <div className="mt-6 rounded-2xl bg-[#fdf8ee] p-6 text-center text-sm text-[#5a5544]">
-                Abhi koi dish suggestion nahi aaya hai — pehla suggestion aap bhejiye!
-              </div>
-            ) : (
-              <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {topSuggestions.map((item) => {
-                  const voted = votedIds.includes(item.id)
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-start justify-between gap-3 rounded-2xl border border-[#efe6d2] bg-[#fdfaf3] p-4"
-                    >
-                      <div>
-                        <span className="inline-block rounded-full bg-[#e6f3e8] px-2.5 py-0.5 text-xs font-semibold text-[#2f6b3a]">
-                          {mealShortLabels[item.meal]}
-                        </span>
-                        <p className="mt-1.5 font-bold text-[#2a2a20]">{item.dish}</p>
-                        {item.details && <p className="mt-0.5 text-xs text-[#5a5544]">{item.details}</p>}
-                        <p className="mt-1 text-xs text-[#7c745c]">by {item.name}</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleQuickVote(item.id)}
-                        disabled={voted}
-                        className={`inline-flex shrink-0 items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                          voted
-                            ? 'border-[#2f6b3a] bg-[#2f6b3a] text-white'
-                            : 'border-[#d6c9ae] bg-white text-[#2a2a20] hover:border-[#2f6b3a] hover:text-[#2f6b3a]'
-                        }`}
-                      >
-                        <ThumbsUp className="h-3.5 w-3.5" />
-                        {item.votes}
-                      </button>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
           </div>
         </div>
       </section>
 
-      {/* Referral & Policy */}
+      {/* 4. Sunday Special */}
       <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="grid gap-6 md:grid-cols-2">
-          <div className="rounded-2xl border-2 border-[#f2c9a0] bg-gradient-to-br from-[#fff5e8] to-white p-6 shadow-sm">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#c2410c]/10 px-3 py-1 text-xs font-bold text-[#c2410c]">
-              <Gift className="h-3.5 w-3.5" />
-              {referralOffer.badge}
-            </span>
-            <h3 className="mt-3 text-2xl font-extrabold text-[#c2410c]">{referralOffer.title}</h3>
-            <p className="mt-2 text-sm leading-relaxed text-[#3d3a2e]">{referralOffer.text}</p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                to="/feedback"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f6b3a] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#25572f]"
-              >
-                <Heart className="h-4 w-4" />
-                Feedback Dijiye
-              </Link>
-            </div>
+        <div className="grid overflow-hidden rounded-3xl border border-[#e8dcc4] bg-white shadow-sm md:grid-cols-2">
+          <div className="relative min-h-56">
+            <img
+              src={sundaySpecial.image}
+              alt={sundaySpecial.imageAlt}
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+            />
           </div>
-
-          <div className="rounded-2xl border border-[#efe6d2] bg-white p-6 shadow-sm">
-            <h3 className="text-xl font-extrabold text-[#2f6b3a]">Payment & Policy</h3>
-            <ul className="mt-4 space-y-2.5 text-sm text-[#3d3a2e]">
-              {policies.map((policy) => (
-                <li key={policy} className="flex items-start gap-2">
-                  <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6b3a]" />
-                  <span>{policy}</span>
+          <div className="flex flex-col justify-center p-8 sm:p-10">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#c2410c]">Weekly Treat</p>
+            <h2 className="mt-2 font-display text-3xl font-bold text-[#2f6b3a]">{sundaySpecial.title}</h2>
+            <p className="mt-2 text-sm text-[#5a5544]">{sundaySpecial.subtitle}</p>
+            <ul className="mt-5 space-y-2.5 text-sm text-[#3d3a2e]">
+              {sundaySpecial.items.map((item) => (
+                <li key={item} className="flex items-start gap-2">
+                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c2410c]" />
+                  <span>{item}</span>
                 </li>
               ))}
             </ul>
-            <div className="mt-5 flex flex-wrap gap-4 border-t border-[#efe6d2] pt-4 text-xs text-[#5a5544]">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-[#c2410c]" />
-                {business.operatingDays}
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-4 w-4 text-[#c2410c]" />
-                {business.serviceArea}
-              </span>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Contact */}
-      <section id="contact" className="scroll-mt-24 bg-[#2f6b3a] px-4 py-14 text-white">
+      {/* 5. Meal Timings */}
+      <section id="timings" className="scroll-mt-24 bg-[#2f6b3a] px-4 py-14 text-white">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 text-center">
+            <h2 className="font-display text-3xl font-bold sm:text-4xl">Meal Timings</h2>
+            <p className="mt-2 text-sm text-white/80">Delivered fresh within these windows, every day.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {mealTimings.map((slot) => (
+              <div
+                key={slot.meal}
+                className="rounded-2xl bg-white/10 p-5 text-center backdrop-blur transition hover:bg-white/15"
+              >
+                <Clock className="mx-auto h-5 w-5 text-[#f7c873]" />
+                <p className="mt-3 text-lg font-extrabold">{slot.meal}</p>
+                <p className="mt-1 text-sm font-semibold text-[#f7c873]">{slot.time}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6. Why Choose */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-16">
+        <div className="mb-10 text-center">
+          <h2 className="font-display text-3xl font-bold text-[#2f6b3a] sm:text-4xl">
+            Why Choose Daily Zaika?
+          </h2>
+          <p className="mt-2 text-[#5a5544]">Simple, hygienic homemade food you can trust every day.</p>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {whyChoose.map((item, idx) => {
+            const Icon = whyIcons[idx % whyIcons.length]
+            return (
+              <div
+                key={item.title}
+                className="rounded-2xl border border-[#efe6d2] bg-white p-5 transition duration-300 hover:-translate-y-1 hover:border-[#2f6b3a]/40 hover:shadow-md"
+              >
+                <Icon className="h-6 w-6 text-[#2f6b3a]" />
+                <h3 className="mt-3 font-bold text-[#2a2a20]">{item.title}</h3>
+                <p className="mt-1.5 text-sm text-[#5a5544]">{item.text}</p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 7. Customer Reviews */}
+      <section className="bg-[#f7efdc] px-4 py-16">
+        <div className="mx-auto max-w-6xl">
+          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-display text-3xl font-bold text-[#2f6b3a] sm:text-4xl">Customer Reviews</h2>
+              <p className="mt-2 text-sm text-[#5a5544]">Real feedback from Daily Zaika customers.</p>
+            </div>
+            <Link
+              to="/feedback"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f6b3a] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#25572f]"
+            >
+              <Heart className="h-4 w-4" />
+              Share Your Review
+            </Link>
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="rounded-2xl border border-[#e8dcc4] bg-white p-8 text-center text-sm text-[#5a5544]">
+              Approved reviews will appear here. Be the first to share your experience!
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((review) => (
+                <blockquote
+                  key={review.id}
+                  className="rounded-2xl border border-[#e8dcc4] bg-white p-5 shadow-sm transition hover:shadow-md"
+                >
+                  <div className="flex items-center gap-1 text-[#d97706]">
+                    {Array.from({ length: review.rating }).map((_, i) => (
+                      <Star key={i} className="h-4 w-4 fill-[#f59e0b]" />
+                    ))}
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-[#3d3a2e]">&ldquo;{review.comment}&rdquo;</p>
+                  <footer className="mt-4 text-sm font-bold text-[#2f6b3a]">{review.name}</footer>
+                </blockquote>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Policy strip */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-12">
+        <div className="rounded-2xl border border-[#efe6d2] bg-white p-6 shadow-sm">
+          <h3 className="text-xl font-extrabold text-[#2f6b3a]">Payment & Policy</h3>
+          <ul className="mt-4 grid gap-2.5 text-sm text-[#3d3a2e] sm:grid-cols-2">
+            {policies.map((policy) => (
+              <li key={policy} className="flex items-start gap-2">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#2f6b3a]" />
+                <span>{policy}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 flex items-center gap-1.5 text-xs text-[#5a5544]">
+            <MapPin className="h-4 w-4 text-[#c2410c]" />
+            {business.serviceArea}
+          </p>
+        </div>
+      </section>
+
+      {/* 8. Contact */}
+      <section id="contact" className="scroll-mt-24 bg-[#1f4a28] px-4 py-14 text-white">
         <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
           <div>
-            <h2 className="text-2xl font-extrabold">Contact Us</h2>
+            <h2 className="font-display text-2xl font-bold">Contact & WhatsApp</h2>
             <p className="mt-2 text-sm text-white/85">
-              Subscription, trial meal ya kisi bhi enquiry ke liye call ya WhatsApp kijiye.
+              Subscription, day-wise thali, or any enquiry — call or WhatsApp us in {business.city}.
             </p>
+            <a
+              href={whatsappUrl('Hello Daily Zaika, mujhe jaankari chahiye.')}
+              target="_blank"
+              rel="noreferrer"
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#f7c873] px-4 py-2.5 text-sm font-bold text-[#2a2a20] transition hover:bg-[#f2b84e]"
+            >
+              <MessageCircle className="h-4 w-4" />
+              Chat on WhatsApp
+            </a>
           </div>
           {business.contacts.map((contact) => (
-            <div key={contact.name} className="rounded-2xl bg-white/10 p-5">
+            <div key={contact.name} className="rounded-2xl bg-white/10 p-5 transition hover:bg-white/15">
               <p className="text-sm font-semibold text-white/85">{contact.name}</p>
               <a
                 href={`tel:${contact.tel}`}
@@ -326,8 +380,11 @@ export function HomePage() {
             </div>
           ))}
           <div className="rounded-2xl bg-white/10 p-5 md:col-span-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-[#f7c873]">Our Kitchen Address</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-[#f7c873]">Kitchen Address</p>
             <p className="mt-1 text-base font-medium text-white">{business.kitchenAddress}</p>
+            <p className="mt-2 text-sm text-white/75">
+              Reusable steel tiffin provided by us · Fresh hygienic homemade vegetarian food · Free delivery
+            </p>
           </div>
         </div>
       </section>

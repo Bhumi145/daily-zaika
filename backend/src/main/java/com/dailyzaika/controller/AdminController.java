@@ -2,6 +2,7 @@ package com.dailyzaika.controller;
 
 import com.dailyzaika.dto.AdminLoginRequest;
 import com.dailyzaika.dto.AdminSummaryResponse;
+import com.dailyzaika.dto.UpdateFeedbackStatusRequest;
 import com.dailyzaika.dto.UpdateStatusRequest;
 import com.dailyzaika.model.CustomerFeedback;
 import com.dailyzaika.model.DishSuggestion;
@@ -17,6 +18,8 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -34,6 +37,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminController.class);
 
     private final AdminSessionService sessionService;
     private final DishSuggestionRepository suggestionRepository;
@@ -55,24 +60,25 @@ public class AdminController {
     public Map<String, Object> sessionStatus(HttpServletRequest request) {
         return Map.of(
                 "configured", sessionService.isConfigured(),
-                "authenticated", isAuthenticated(request)
+                "authenticated", sessionService.isValidSession(extractToken(request))
         );
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody AdminLoginRequest body, HttpServletRequest request) {
         if (!sessionService.isConfigured()) {
+            log.warn("Admin login attempted while ADMIN_PASSWORD is not configured");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                    .body(Map.of("error", "ADMIN_PASSWORD set nahi hai. Backend environment mein set kijiye."));
+                    .body(Map.of("error", "Admin login is temporarily unavailable. Please try again later."));
         }
         String clientKey = request.getRemoteAddr() == null ? "unknown" : request.getRemoteAddr();
         if (sessionService.isRateLimited(clientKey)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
-                    .body(Map.of("error", "Bahut zyada galat koshish. Thodi der baad try kijiye."));
+                    .body(Map.of("error", "Too many failed attempts. Please try again later."));
         }
         if (!sessionService.verifyPassword(body.password(), clientKey)) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body(Map.of("error", "Password galat hai."));
+                    .body(Map.of("error", "Incorrect password."));
         }
 
         String token = sessionService.createSession();
@@ -105,10 +111,7 @@ public class AdminController {
     }
 
     @GetMapping("/summary")
-    public ResponseEntity<?> summary(HttpServletRequest request) {
-        if (!isAuthenticated(request)) {
-            return unauthorized();
-        }
+    public ResponseEntity<?> summary() {
         List<DishSuggestion> suggestions = suggestionRepository.findAllByOrderByCreatedAtDesc();
         List<CustomerFeedback> feedback = feedbackRepository.findAllByOrderByCreatedAtDesc();
 
@@ -137,46 +140,45 @@ public class AdminController {
     @PatchMapping("/suggestions/{id}/status")
     public ResponseEntity<?> updateSuggestionStatus(
             @PathVariable Long id,
-            @Valid @RequestBody UpdateStatusRequest req,
-            HttpServletRequest request) {
-        if (!isAuthenticated(request)) {
-            return unauthorized();
-        }
+            @Valid @RequestBody UpdateStatusRequest req) {
         return suggestionRepository.findById(id)
                 .map(suggestion -> {
                     suggestion.setStatus(req.status());
                     return ResponseEntity.<Object>ok(suggestionRepository.save(suggestion));
                 })
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
-                        .body(Map.of("error", "Suggestion nahi mila.")));
+                        .body(Map.of("error", "Suggestion not found.")));
     }
 
     @DeleteMapping("/suggestions/{id}")
-    public ResponseEntity<?> deleteSuggestion(@PathVariable Long id, HttpServletRequest request) {
-        if (!isAuthenticated(request)) {
-            return unauthorized();
-        }
+    public ResponseEntity<?> deleteSuggestion(@PathVariable Long id) {
         if (!suggestionRepository.existsById(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Suggestion nahi mila."));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Suggestion not found."));
         }
         suggestionRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("ok", true));
     }
 
+    @PatchMapping("/feedback/{id}/status")
+    public ResponseEntity<?> updateFeedbackStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateFeedbackStatusRequest req) {
+        return feedbackRepository.findById(id)
+                .map(feedback -> {
+                    feedback.setStatus(req.status());
+                    return ResponseEntity.<Object>ok(feedbackRepository.save(feedback));
+                })
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("error", "Feedback not found.")));
+    }
+
     @DeleteMapping("/feedback/{id}")
-    public ResponseEntity<?> deleteFeedback(@PathVariable Long id, HttpServletRequest request) {
-        if (!isAuthenticated(request)) {
-            return unauthorized();
-        }
+    public ResponseEntity<?> deleteFeedback(@PathVariable Long id) {
         if (!feedbackRepository.existsById(id)) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback nahi mila."));
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Feedback not found."));
         }
         feedbackRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("ok", true));
-    }
-
-    private boolean isAuthenticated(HttpServletRequest request) {
-        return sessionService.isValidSession(extractToken(request));
     }
 
     private String extractToken(HttpServletRequest request) {
@@ -189,10 +191,5 @@ public class AdminController {
                     .orElse(null);
         }
         return null;
-    }
-
-    private ResponseEntity<Map<String, String>> unauthorized() {
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(Map.of("error", "Admin login zaroori hai."));
     }
 }
