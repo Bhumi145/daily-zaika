@@ -2,6 +2,8 @@ package com.dailyzaika.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -32,6 +34,14 @@ public class CustomerFeedback {
     @Column(name = "comment", nullable = false, length = 1000)
     private String comment;
 
+    /**
+     * Existing rows get APPROVED via DB default when the column is added.
+     * New submissions start as PENDING until an admin approves them.
+     */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20, columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'APPROVED'")
+    private FeedbackStatus status = FeedbackStatus.PENDING;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -42,6 +52,9 @@ public class CustomerFeedback {
         }
         if (category == null || category.isBlank()) {
             category = "OVERALL";
+        }
+        if (status == null) {
+            status = FeedbackStatus.PENDING;
         }
     }
 
@@ -91,6 +104,14 @@ public class CustomerFeedback {
 
     public void setComment(String comment) {
         this.comment = comment;
+    }
+
+    public FeedbackStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(FeedbackStatus status) {
+        this.status = status;
     }
 
     public Instant getCreatedAt() {

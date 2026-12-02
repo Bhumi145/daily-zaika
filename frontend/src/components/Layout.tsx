@@ -6,10 +6,10 @@ import { business, whatsappUrl } from '../data/content'
 const navItems = [
   { to: '/#plans', label: 'Plans', hash: true },
   { to: '/#menu', label: 'Menu', hash: true },
+  { to: '/#timings', label: 'Timings', hash: true },
   { to: '/suggest', label: 'Suggest a Dish', hash: false },
-  { to: '/feedback', label: 'Feedback', hash: false },
+  { to: '/feedback', label: 'Reviews', hash: false },
   { to: '/#contact', label: 'Contact', hash: true },
-  { to: '/admin', label: 'Admin', hash: false },
 ]
 
 export function Layout({ children }: { children: ReactNode }) {
@@ -53,7 +53,7 @@ export function Layout({ children }: { children: ReactNode }) {
             href={waHref}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#2f6b3a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#25572f]"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2f6b3a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#25572f] hover:shadow-md"
           >
             <MessageCircle className="h-4 w-4" />
             WhatsApp
@@ -85,9 +85,10 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <footer className="border-t border-[#25572f] bg-[#1f4a28] px-4 py-8 text-center text-sm text-white">
         <p className="font-semibold">
-          {business.name} • Homemade Tiffin Service, {business.city}
+          {business.name} • Homemade Vegetarian Tiffin, {business.city}
         </p>
         <p className="mt-1 text-white/80">{business.kitchenAddress}</p>
+        <p className="mt-2 text-xs text-white/70">Reusable steel tiffin • Fresh & hygienic • Free delivery</p>
       </footer>
     </div>
   )
