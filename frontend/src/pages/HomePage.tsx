@@ -14,31 +14,49 @@ import {
   Truck,
   Utensils,
 } from 'lucide-react'
-import { fetchApprovedFeedback, type PublicFeedback } from '../api/client'
+import { fetchApprovedFeedback, fetchPublicMenu, type MenuItem, type PublicFeedback } from '../api/client'
 import {
   business,
   daywisePlan,
   heroImage,
   mealTimings,
-  menu,
+  menuSections,
   monthlyPlans,
   planWhatsAppMessage,
   policies,
-  sundaySpecial,
+  sundaySpecialSection,
   whatsappUrl,
   whyChoose,
   type MealType,
 } from '../data/content'
 
 const whyIcons = [Utensils, ShieldCheck, Truck, Leaf]
+const mealKeys: MealType[] = ['BREAKFAST', 'LUNCH', 'DINNER']
 
 export function HomePage() {
   const [reviews, setReviews] = useState<PublicFeedback[]>([])
+  const [menuByCategory, setMenuByCategory] = useState<Partial<Record<MealType | 'SUNDAY_SPECIAL', MenuItem[]>>>({})
+  const [menuLoading, setMenuLoading] = useState(true)
+  const [menuError, setMenuError] = useState<string | null>(null)
 
   useEffect(() => {
     fetchApprovedFeedback()
       .then((items) => setReviews(items.slice(0, 6)))
       .catch(() => setReviews([]))
+  }, [])
+
+  useEffect(() => {
+    setMenuLoading(true)
+    fetchPublicMenu()
+      .then((data) => {
+        setMenuByCategory(data)
+        setMenuError(null)
+      })
+      .catch(() => {
+        setMenuByCategory({})
+        setMenuError('Menu is temporarily unavailable. Please try again shortly.')
+      })
+      .finally(() => setMenuLoading(false))
   }, [])
 
   return (
@@ -179,38 +197,59 @@ export function HomePage() {
             <p className="mt-2 text-[#5a5544]">Rotational homemade vegetarian food, fresh every day.</p>
           </div>
 
-          <div className="grid gap-6 md:grid-cols-3">
-            {(['BREAKFAST', 'LUNCH', 'DINNER'] as MealType[]).map((meal) => (
-              <article
-                key={meal}
-                className="group overflow-hidden rounded-2xl border border-[#e8dcc4] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
-              >
-                <div className="relative h-44 overflow-hidden">
-                  <img
-                    src={menu[meal].image}
-                    alt={menu[meal].imageAlt}
-                    className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                    loading="lazy"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
-                  <div className="absolute bottom-3 left-4">
-                    <h3 className="text-lg font-extrabold text-white">{menu[meal].title}</h3>
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#f7c873]">
-                      {menu[meal].subtitle}
-                    </p>
-                  </div>
-                </div>
-                <ul className="space-y-2 p-5 text-sm text-[#3d3a2e]">
-                  {menu[meal].items.map((item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2410c]" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
+          {menuLoading ? (
+            <p className="rounded-2xl bg-white p-8 text-center text-sm text-[#5a5544]">Loading today&apos;s menu...</p>
+          ) : menuError ? (
+            <p className="rounded-2xl border border-red-200 bg-red-50 p-8 text-center text-sm text-red-700">
+              {menuError}
+            </p>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-3">
+              {mealKeys.map((meal) => {
+                const section = menuSections[meal]
+                const items = menuByCategory[meal] ?? []
+                return (
+                  <article
+                    key={meal}
+                    className="group overflow-hidden rounded-2xl border border-[#e8dcc4] bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:shadow-lg"
+                  >
+                    <div className="relative h-44 overflow-hidden">
+                      <img
+                        src={section.image}
+                        alt={section.imageAlt}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/45 to-transparent" />
+                      <div className="absolute bottom-3 left-4">
+                        <h3 className="text-lg font-extrabold text-white">{section.title}</h3>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#f7c873]">
+                          {section.subtitle}
+                        </p>
+                      </div>
+                    </div>
+                    {items.length === 0 ? (
+                      <p className="p-5 text-sm text-[#5a5544]">No active items in this category yet.</p>
+                    ) : (
+                      <ul className="space-y-2 p-5 text-sm text-[#3d3a2e]">
+                        {items.map((item) => (
+                          <li key={item.id} className="flex items-start gap-2">
+                            <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#c2410c]" />
+                            <span>
+                              <span className="font-medium">{item.name}</span>
+                              {item.description ? (
+                                <span className="mt-0.5 block text-xs text-[#5a5544]">{item.description}</span>
+                              ) : null}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
+                )
+              })}
+            </div>
+          )}
         </div>
       </section>
 
@@ -219,24 +258,37 @@ export function HomePage() {
         <div className="grid overflow-hidden rounded-3xl border border-[#e8dcc4] bg-white shadow-sm md:grid-cols-2">
           <div className="relative min-h-56">
             <img
-              src={sundaySpecial.image}
-              alt={sundaySpecial.imageAlt}
+              src={sundaySpecialSection.image}
+              alt={sundaySpecialSection.imageAlt}
               className="absolute inset-0 h-full w-full object-cover"
               loading="lazy"
             />
           </div>
           <div className="flex flex-col justify-center p-8 sm:p-10">
             <p className="text-xs font-bold uppercase tracking-wider text-[#c2410c]">Weekly Treat</p>
-            <h2 className="mt-2 font-display text-3xl font-bold text-[#2f6b3a]">{sundaySpecial.title}</h2>
-            <p className="mt-2 text-sm text-[#5a5544]">{sundaySpecial.subtitle}</p>
-            <ul className="mt-5 space-y-2.5 text-sm text-[#3d3a2e]">
-              {sundaySpecial.items.map((item) => (
-                <li key={item} className="flex items-start gap-2">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c2410c]" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            <h2 className="mt-2 font-display text-3xl font-bold text-[#2f6b3a]">
+              {sundaySpecialSection.title}
+            </h2>
+            <p className="mt-2 text-sm text-[#5a5544]">{sundaySpecialSection.subtitle}</p>
+            {menuLoading ? (
+              <p className="mt-5 text-sm text-[#5a5544]">Loading Sunday specials...</p>
+            ) : (menuByCategory.SUNDAY_SPECIAL ?? []).length === 0 ? (
+              <p className="mt-5 text-sm text-[#5a5544]">Sunday specials will appear here soon.</p>
+            ) : (
+              <ul className="mt-5 space-y-2.5 text-sm text-[#3d3a2e]">
+                {(menuByCategory.SUNDAY_SPECIAL ?? []).map((item) => (
+                  <li key={item.id} className="flex items-start gap-2">
+                    <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-[#c2410c]" />
+                    <span>
+                      <span className="font-medium">{item.name}</span>
+                      {item.description ? (
+                        <span className="mt-0.5 block text-xs text-[#5a5544]">{item.description}</span>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </div>
       </section>

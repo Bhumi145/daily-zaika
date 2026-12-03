@@ -50,7 +50,8 @@ public class FeedbackController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(Map.of(
                         "ok", true,
-                        "message", "Your feedback has been received."
+                        "message",
+                        "Thank you! Your review was submitted and is awaiting approval before it appears publicly."
                 ));
     }
 }

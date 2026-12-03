@@ -7,6 +7,7 @@ const statusBadge: Record<SuggestionStatus, { label: string; className: string }
   PENDING: { label: 'Under Review', className: 'bg-amber-50 text-amber-800 border-amber-200' },
   PLANNED: { label: 'Upcoming Menu', className: 'bg-blue-50 text-blue-800 border-blue-200' },
   ADDED: { label: 'Added to Menu', className: 'bg-green-50 text-green-800 border-green-200' },
+  REJECTED: { label: 'Not Selected', className: 'bg-red-50 text-red-700 border-red-200' },
 }
 
 export function SuggestPage() {

@@ -1,6 +1,8 @@
 export type MealType = 'BREAKFAST' | 'LUNCH' | 'DINNER'
 
-export type SuggestionStatus = 'PENDING' | 'PLANNED' | 'ADDED'
+export type MenuCategory = MealType | 'SUNDAY_SPECIAL'
+
+export type SuggestionStatus = 'PENDING' | 'PLANNED' | 'ADDED' | 'REJECTED'
 
 export type FeedbackStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
 
@@ -114,9 +116,17 @@ export const mealShortLabels: Record<MealType, string> = {
   DINNER: 'Dinner',
 }
 
-export const menu: Record<
+export const menuCategoryLabels: Record<MenuCategory, string> = {
+  BREAKFAST: 'Breakfast',
+  LUNCH: 'Lunch',
+  DINNER: 'Dinner',
+  SUNDAY_SPECIAL: 'Sunday Special',
+}
+
+/** Section chrome for the public menu — item lists come from the API. */
+export const menuSections: Record<
   MealType,
-  { title: string; subtitle: string; items: string[]; image: string; imageAlt: string }
+  { title: string; subtitle: string; image: string; imageAlt: string }
 > = {
   BREAKFAST: {
     title: 'Breakfast Options',
@@ -124,15 +134,6 @@ export const menu: Record<
     image:
       'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?auto=format&fit=crop&w=900&q=80',
     imageAlt: 'Fresh Indian breakfast with idli and chutney',
-    items: [
-      'Pyaj Ka Bhajiya',
-      'Maggie',
-      'Aalu Paratha',
-      'Aalu Bada',
-      'Idli with Sambar',
-      'Samosa',
-      'Poha',
-    ],
   },
   LUNCH: {
     title: 'Lunch',
@@ -140,39 +141,21 @@ export const menu: Record<
     image:
       'https://images.unsplash.com/photo-1546833999-b9f581a1996d?auto=format&fit=crop&w=900&q=80',
     imageAlt: 'Homestyle Indian lunch thali with roti, dal and sabzi',
-    items: [
-      '4 Roti OR 3 Roti + Rice',
-      '1 Seasonal Sabzi',
-      'Dal',
-      'Rice',
-      'Salad / Pickle',
-    ],
   },
   DINNER: {
     title: 'Dinner',
     subtitle: 'Light, Fresh & Comforting',
     image: '/images/dinner-roti-sabzi.jpg',
     imageAlt: 'Homemade Indian dinner with roti, paneer sabzi and rice',
-    items: [
-      '4 Roti',
-      '1 Seasonal Sabzi',
-      'Dal / Kadhi / Chole (rotational)',
-      'Rice (optional)',
-      'Salad / Pickle',
-    ],
   },
 }
 
-export const sundaySpecial = {
+export const sundaySpecialSection = {
   title: 'Sunday Special',
   subtitle: 'A little extra joy every Sunday',
   image:
     'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=1200&q=80',
   imageAlt: 'Special paneer sabzi and sweet for Sunday',
-  items: [
-    'Special Paneer Sabzi',
-    'One special sweet (Kheer / Halwa / Seasonal Sweet)',
-  ],
 }
 
 export const whyChoose = [

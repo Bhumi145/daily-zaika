@@ -1,15 +1,22 @@
 package com.dailyzaika.controller;
 
+import com.dailyzaika.dto.AddSuggestionToMenuRequest;
 import com.dailyzaika.dto.AdminLoginRequest;
 import com.dailyzaika.dto.AdminSummaryResponse;
+import com.dailyzaika.dto.CreateMenuItemRequest;
+import com.dailyzaika.dto.MenuItemResponse;
 import com.dailyzaika.dto.UpdateFeedbackStatusRequest;
+import com.dailyzaika.dto.UpdateMenuActiveRequest;
+import com.dailyzaika.dto.UpdateMenuItemRequest;
 import com.dailyzaika.dto.UpdateStatusRequest;
 import com.dailyzaika.model.CustomerFeedback;
 import com.dailyzaika.model.DishSuggestion;
+import com.dailyzaika.model.FeedbackStatus;
 import com.dailyzaika.model.MealType;
 import com.dailyzaika.repository.CustomerFeedbackRepository;
 import com.dailyzaika.repository.DishSuggestionRepository;
 import com.dailyzaika.service.AdminSessionService;
+import com.dailyzaika.service.MenuService;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
@@ -30,6 +37,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,16 +51,19 @@ public class AdminController {
     private final AdminSessionService sessionService;
     private final DishSuggestionRepository suggestionRepository;
     private final CustomerFeedbackRepository feedbackRepository;
+    private final MenuService menuService;
     private final boolean secureCookie;
 
     public AdminController(
             AdminSessionService sessionService,
             DishSuggestionRepository suggestionRepository,
             CustomerFeedbackRepository feedbackRepository,
+            MenuService menuService,
             @Value("${app.cookie.secure:false}") boolean secureCookie) {
         this.sessionService = sessionService;
         this.suggestionRepository = suggestionRepository;
         this.feedbackRepository = feedbackRepository;
+        this.menuService = menuService;
         this.secureCookie = secureCookie;
     }
 
@@ -116,9 +127,13 @@ public class AdminController {
         List<CustomerFeedback> feedback = feedbackRepository.findAllByOrderByCreatedAtDesc();
 
         int totalVotes = suggestions.stream().mapToInt(DishSuggestion::getVotes).sum();
-        Double averageRating = feedback.isEmpty()
+        List<CustomerFeedback> approvedFeedback = feedback.stream()
+                .filter(f -> f.getStatus() == FeedbackStatus.APPROVED)
+                .toList();
+        Double averageRating = approvedFeedback.isEmpty()
                 ? null
-                : Math.round(feedback.stream().mapToInt(CustomerFeedback::getRating).average().orElse(0.0) * 10.0) / 10.0;
+                : Math.round(approvedFeedback.stream().mapToInt(CustomerFeedback::getRating).average().orElse(0.0) * 10.0)
+                        / 10.0;
 
         Map<String, Long> mealCounts = new LinkedHashMap<>();
         for (MealType meal : MealType.values()) {
@@ -141,8 +156,16 @@ public class AdminController {
     public ResponseEntity<?> updateSuggestionStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateStatusRequest req) {
+        if (req.status() == com.dailyzaika.model.SuggestionStatus.ADDED) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Use Add to Menu to convert a suggestion into a menu item."));
+        }
         return suggestionRepository.findById(id)
                 .map(suggestion -> {
+                    if (suggestion.getStatus() == com.dailyzaika.model.SuggestionStatus.ADDED) {
+                        return ResponseEntity.<Object>status(HttpStatus.CONFLICT)
+                                .body(Map.of("error", "This suggestion is already on the menu."));
+                    }
                     suggestion.setStatus(req.status());
                     return ResponseEntity.<Object>ok(suggestionRepository.save(suggestion));
                 })
@@ -179,6 +202,43 @@ public class AdminController {
         }
         feedbackRepository.deleteById(id);
         return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @GetMapping("/menu")
+    public List<MenuItemResponse> listMenu() {
+        return menuService.listAdminMenu();
+    }
+
+    @PostMapping("/menu")
+    public ResponseEntity<MenuItemResponse> createMenuItem(@Valid @RequestBody CreateMenuItemRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(menuService.create(req));
+    }
+
+    @PutMapping("/menu/{id}")
+    public MenuItemResponse updateMenuItem(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateMenuItemRequest req) {
+        return menuService.update(id, req);
+    }
+
+    @PatchMapping("/menu/{id}/active")
+    public MenuItemResponse setMenuItemActive(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateMenuActiveRequest req) {
+        return menuService.setActive(id, Boolean.TRUE.equals(req.active()));
+    }
+
+    @DeleteMapping("/menu/{id}")
+    public ResponseEntity<?> deleteMenuItem(@PathVariable Long id) {
+        menuService.delete(id);
+        return ResponseEntity.ok(Map.of("ok", true));
+    }
+
+    @PostMapping("/suggestions/{id}/add-to-menu")
+    public ResponseEntity<MenuItemResponse> addSuggestionToMenu(
+            @PathVariable Long id,
+            @Valid @RequestBody AddSuggestionToMenuRequest req) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(menuService.addSuggestionToMenu(id, req));
     }
 
     private String extractToken(HttpServletRequest request) {

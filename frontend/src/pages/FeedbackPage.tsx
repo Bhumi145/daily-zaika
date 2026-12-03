@@ -159,7 +159,8 @@ export function FeedbackPage() {
                 className="flex items-center gap-2 rounded-xl bg-green-50 px-3.5 py-2.5 text-sm text-green-800"
               >
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                Your feedback has been received. It will appear publicly after review.
+                Thank you! Your review was submitted and is awaiting approval before it appears
+                publicly.
               </p>
             )}
 
