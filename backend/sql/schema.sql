@@ -30,6 +30,22 @@ CREATE TABLE IF NOT EXISTS customer_feedback (
   INDEX idx_customer_feedback_status (status)
 );
 
+CREATE TABLE IF NOT EXISTS menu_items (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  description VARCHAR(500) NOT NULL DEFAULT '',
+  category VARCHAR(30) NOT NULL,
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  display_order INT NOT NULL DEFAULT 0,
+  image_url VARCHAR(500) NOT NULL DEFAULT '',
+  source_suggestion_id BIGINT NULL,
+  created_at DATETIME(6) NOT NULL,
+  updated_at DATETIME(6) NOT NULL,
+  INDEX idx_menu_items_category (category),
+  INDEX idx_menu_items_active (active),
+  UNIQUE INDEX uk_menu_items_source_suggestion (source_suggestion_id)
+);
+
 -- Safe upgrades for existing databases (ignore errors if columns already exist)
 -- ALTER TABLE dish_suggestions ADD COLUMN submitter_key VARCHAR(64) NOT NULL DEFAULT '';
 -- ALTER TABLE customer_feedback ADD COLUMN status VARCHAR(20) NOT NULL DEFAULT 'APPROVED';

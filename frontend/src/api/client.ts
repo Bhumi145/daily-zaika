@@ -1,4 +1,4 @@
-import type { FeedbackStatus, MealType, SuggestionStatus } from '../data/content'
+import type { FeedbackStatus, MealType, MenuCategory, SuggestionStatus } from '../data/content'
 
 const BASE_URL = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 const SUBMITTER_KEY_STORAGE = 'dz_submitter_key'
@@ -76,6 +76,30 @@ export interface AdminSummary {
   mealCounts: Record<string, number>
   suggestions: AdminSuggestion[]
   feedback: AdminFeedback[]
+}
+
+export interface MenuItem {
+  id: number
+  name: string
+  description: string
+  category: MenuCategory
+  active: boolean
+  displayOrder: number
+  imageUrl: string
+  sourceSuggestionId: number | null
+  createdAt: string
+  updatedAt: string
+}
+
+export type PublicMenu = Record<MenuCategory, MenuItem[]>
+
+export interface MenuItemPayload {
+  name: string
+  description?: string
+  category: MenuCategory
+  active?: boolean
+  displayOrder?: number
+  imageUrl?: string
 }
 
 async function request<T>(path: string, init?: RequestInit, withSubmitter = false): Promise<T> {
@@ -195,5 +219,56 @@ export function updateFeedbackStatus(id: number, status: FeedbackStatus) {
 export function deleteFeedback(id: number) {
   return request<{ ok: boolean }>(`/api/admin/feedback/${id}`, {
     method: 'DELETE',
+  })
+}
+
+export function fetchPublicMenu() {
+  return request<PublicMenu>('/api/menu')
+}
+
+export function fetchAdminMenu() {
+  return request<MenuItem[]>('/api/admin/menu')
+}
+
+export function createMenuItem(payload: MenuItemPayload) {
+  return request<MenuItem>('/api/admin/menu', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateMenuItem(id: number, payload: Required<MenuItemPayload>) {
+  return request<MenuItem>(`/api/admin/menu/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(payload),
+  })
+}
+
+export function setMenuItemActive(id: number, active: boolean) {
+  return request<MenuItem>(`/api/admin/menu/${id}/active`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active }),
+  })
+}
+
+export function deleteMenuItem(id: number) {
+  return request<{ ok: boolean }>(`/api/admin/menu/${id}`, {
+    method: 'DELETE',
+  })
+}
+
+export function addSuggestionToMenu(
+  suggestionId: number,
+  payload: {
+    name: string
+    category: MenuCategory
+    description?: string
+    imageUrl?: string
+    displayOrder?: number
+  },
+) {
+  return request<MenuItem>(`/api/admin/suggestions/${suggestionId}/add-to-menu`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
   })
 }
